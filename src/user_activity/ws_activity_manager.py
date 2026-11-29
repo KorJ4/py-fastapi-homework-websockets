@@ -45,12 +45,13 @@ class UserActivityWebSocketManager(UserActivityWebSocketManagerInterface):
         Returns:
             None
         """
-        connections = self.active_connections.get(user_id, [])
-        if websocket in connections:
-            connections.remove(websocket)
+        connections = self.active_connections.get(user_id)
+        if not connections or websocket not in connections:
+            return  # unknown user or socket: nothing was removed, nothing to announce
 
+        connections.remove(websocket)
         if not connections:
-            self.active_connections.pop(user_id, None)
+            del self.active_connections[user_id]
             await self._broadcast({"event": "user_disconnected", "user_id": user_id})
 
     async def _broadcast(self, message: dict, exclude: int = None) -> None:
